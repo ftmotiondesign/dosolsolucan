@@ -225,6 +225,19 @@ dialog::backdrop{background:rgba(17,29,18,.58)}
 .hero .dots{gap:7px}
 }
 @media(max-width:680px){.topbar .wrap{padding:5px 10px;font-size:10px;gap:3px}.topbar .actions{gap:0}.topbar .icon{width:12px;height:12px}.head{padding:8px 0}.brand img{width:48px;height:48px}.mobile-toggle{width:40px;height:40px}.quick-strip .wrap{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px}.q-card{font-size:11px;padding:9px;gap:7px}.q-card svg{width:18px;height:18px}}
+
+.bottom-nav{left:0;right:0;bottom:0;transform:none;width:100%;border:0;border-top:1px solid #dce3d2;border-radius:0;background:#fff;box-shadow:0 -5px 20px #203f2310;padding:5px max(8px,calc((100vw - 850px)/2)) calc(5px + env(safe-area-inset-bottom,0px));gap:2px}
+.bottom-nav a,.bottom-nav button{position:relative;min-width:0;min-height:58px;padding:7px 2px;gap:5px;border-radius:0;color:#63705e;font-size:12px;background:transparent}
+.bottom-nav a:hover,.bottom-nav button:hover,.bottom-nav .accent{background:transparent;color:#63705e}
+.bottom-nav .selected,.bottom-nav .selected:hover{color:var(--green);background:#edf3e5;border-radius:10px}
+.bottom-nav .selected:before{content:"";position:absolute;top:0;width:24px;height:3px;border-radius:3px;background:var(--leaf)}
+.bottom-nav svg{width:22px;height:22px}
+.bottom-nav a:focus-visible,.bottom-nav button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+footer{padding-bottom:35px}
+.wa-float{display:none}
+section[id],footer[id]{scroll-margin-top:110px}
+@media(max-width:680px){.bottom-nav a,.bottom-nav button{font-size:10px}.bottom-nav{padding-left:4px;padding-right:4px}section[id],footer[id]{scroll-margin-top:80px}}
 </style>
 </head>
 <body>
@@ -517,7 +530,7 @@ dialog::backdrop{background:rgba(17,29,18,.58)}
 </footer>
 
 <div class="bottom-nav" aria-label="Alt menü">
-  <a href="#anasayfa" class="accent">
+  <a href="#anasayfa" class="selected" aria-current="location">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
     <span>Ana Sayfa</span>
   </a>
@@ -672,6 +685,22 @@ dialog::backdrop{background:rgba(17,29,18,.58)}
 
   document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
   renderProducts();
+
+(function(){
+ const items=[...document.querySelectorAll('.bottom-nav a,.bottom-nav button')];
+ const upper=[...document.querySelectorAll('#nav a')];
+ const orderButton=document.querySelector('.bottom-nav button');
+ const sections=upper.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+ function select(el){items.forEach(a=>{a.classList.toggle('selected',a===el);if(a===el)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});}
+ function sync(){if(document.getElementById('orderDialog').open)return;const y=(document.querySelector('header')?.offsetHeight||80)+35;let id='anasayfa';for(const section of sections){if(section.getBoundingClientRect().top<=y)id=section.id;}if(window.scrollY>0&&window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-8)id='iletisim';upper.forEach(a=>a.classList.toggle('active',a.hash==='#'+id));select(items.find(a=>a.hash==='#'+id)|| (id==='anasayfa'?items[0]:null));}
+ let lockUntil=0;
+ items.forEach(a=>a.addEventListener('click',()=>{if(a===orderButton||a.hash){lockUntil=Date.now()+900;select(a);} }));
+ upper.forEach(a=>a.addEventListener('click',()=>{lockUntil=Date.now()+900;upper.forEach(b=>b.classList.toggle('active',b===a));select(items.find(b=>b.hash===a.hash)||null);}));
+ let raf=0;window.addEventListener('scroll',()=>{if(Date.now()<lockUntil)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;sync();});},{passive:true});
+ window.addEventListener('hashchange',()=>{setTimeout(sync,950);});
+ const dialog=document.getElementById('orderDialog');new MutationObserver(()=>{if(dialog.open)select(orderButton);else{lockUntil=0;sync();}}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ sync();
+})();
 </script>
 </body>
 </html>
